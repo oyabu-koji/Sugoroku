@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_sugoroku._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>近くのプレイヤーを見つけ、すごろくの対戦に接続するために使います。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>対戦に参加するときに、招待用のQRコードを読み取るために使います。</string>
+</dict>
+</plist>
