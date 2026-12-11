@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "placement": [2000, 2000, 1000, 500, 500, 500, 1000, 500, 500, 500, 1000],
+  "itemTiers": [
+    ["double_dice", "reroll_ticket", "travel_insurance", "lucky_charm"],
+    ["triple_dice", "select_dice", "train_ticket", "slow_ticket", "security_pass"],
+    ["flight_ticket", "swap_ticket", "catchup_taxi"]
+  ],
+  "rarity": [7000, 2500, 500],
+  "lucky": [4000, 3000, 2000, 1000, 0, 0, 0],
+  "trouble": [0, 0, 0, 0, 5000, 2500, 2500],
+  "happening": [2000, 1500, 1000, 500, 2500, 1250, 1250],
+  "trainSteps": 10, "expressSteps": 5, "retreatSteps": 3, "flightRatio": 0.25
+}

@@ -3,3 +3,6 @@ xcuserdata/
 DerivedData/
 /build/
 *.xcresult
+
+/Packages/*/.build/
+/Packages/*/.swiftpm/xcode/

@@ -2,7 +2,40 @@
 
 対象は [Ideas.md v1.2](../Ideas.md) の初期リリースと、同書で指定する後続の通信共通化フェーズ。各表の「要求」は企画書のID、「ケース」はテスト計画のIDである。「入力・操作」を与えて「期待結果」を観測する。同じ行に複数の条件がある場合は個別例に分け、実装時にはテスト関数名・データ例・実行結果からケースIDを引けるようにする。要件から探すときは、[要求仕様](product-requirements.md) のID（例 `G-01`）で本書の「要求」列を検索する。
 
-**現時点の証跡**　Xcode 27.2、iOS 27.0 の Simulator で初期アプリのビルド・起動、既存の単体1件（アサーションなし）・UI 2件（起動と起動性能）の成功を確認済み。以下は今後実行する製品検証である。成果物の読解、一般資料、OldMaid の成功記録のみで Sugoroku のケースを合格にしない。[開発基盤での検証結果](../PROJECT_CONTEXT.md)
+初期アプリの起動・対象端末設定の記録は[開発環境](../PROJECT_CONTEXT.md)にある。以下の実行記録は Sugoroku 側で測定した範囲を示す。後半の受け入れケースには、後続フェーズで行う製品試験も含む。
+
+## Phase 0・1 の実行記録（2026-12-11）
+
+Sugoroku の基点は `e49a124`、その作業ツリーに追加したルール・試験と独立コピーした通信パッケージを使用した。環境は macOS 27.2.1（arm64）、Xcode 27.2（27B52）、iPhone 18 Pro Simulator・iOS 27.0（24A434）。通信・ゲームルールともに実機は使用していない。
+
+| 対象 | 実測結果 | ケースと試験内容 |
+| --- | --- | --- |
+| 通信パッケージ・macOS | 17件成功、失敗・スキップ0 | TC-BASE-02・TC-NET-11 の対象部分。専用招待の認証、異なる招待・旧招待・不正認証の拒否、フレーム分割・連結・上限、Bonjour 広告から探索・認証・状態受信まで。[認証とフレーム](../Packages/RoomTransport/Tests/RoomTransportTests/JoinTests.swift)・[探索](../Packages/RoomTransport/Tests/RoomTransportTests/DiscoveryTests.swift) |
+| 同パッケージ・iOS 27.0 Simulator | 同じ17件成功、失敗・スキップ0 | ホストを含む2・3・4人相当で TCP/TLS を確立し、各ゲストの JSON 状態とホストに戻った対戦ID・版を照合。TC-NET-08 の生存確認・遅延・期限境界、TC-NET-12 のログ項目・ローテーション・削除も両環境で成功。[状態往復](../Packages/RoomTransport/Tests/RoomTransportTests/StateExchangeTests.swift)・[生存確認と診断](../Packages/RoomTransport/Tests/RoomTransportTests/PeerHealthTests.swift) |
+| アプリ・iOS 27.0 Simulator | Debug ビルド・テスト成功。単体26件と既存UI 2件、計28件成功（パラメーター展開後57件）。失敗・スキップ0。Release の Simulator ビルドも成功 | 単体26件には初期テンプレート1件を含む。既存UI試験は起動・起動性能を確認。プレイ画面は Phase 2 以降。 |
+| ターン、移動、効果、終了 | TC-GAME-01〜12 のホストルール部分を検証 | 2〜4人の手番、分岐で余った歩数と後退先、出目の確定・徐行、4個目の保持判断、防御・拒否時の未消費、2回目の停止効果によるゴール、順位 1・2・2・4、中止とゴールの先着を検査。受信端末の結果保持は Phase 4。[ルール試験](../SugorokuTests/GameRuleTests.swift) |
+| JSON、配置、再戦、再現性 | TC-BASE-03・TC-DATA-01〜04 の試験地図に該当する部分を検証 | 不正辺・役割・列挙値・重みを拒否。ランダム100マスの配分と代替配置、基準長30・60・120の飛行上限、再戦時の新規配置を確認。レア度・イベント3表は各10,000通りの抽選区間を照合。32シード×3通りの人数で各2回完走し、各更新の状態が一致（計192対戦）。[コンテンツと再生試験](../SugorokuTests/ContentAndReplayTests.swift)・[試験地図](../SugorokuTests/Fixtures/phase1-map.json) |
+
+状態送信から最後の ACK 照合までのループバック観測値は、2・3・4人相当の順に macOS で 0.196／0.237／0.315 ms、Simulator で 0.470／0.216／0.292 ms（各1測定）。開始準備 ACK の本番期限は未決定。実機2台の無ルーター・オフライン、機内モードから必要な無線を有効にした条件、初回権限、実カメラでの QR、手入力による参加、生存確認と開始応答時間は最初の実機枠に集約する。完全なゲーム状態同期、写真、互換性判定、部屋フェーズ別切断は Phase 4、全9マップは Phase 5 で検証する。
+
+### 再現手順
+
+リポジトリのルートから実行する。`SIMULATOR_UDID` に iOS 27.0 の iPhone Simulator の識別子を設定する。Bonjour 試験を含めるため、macOS と Xcode テストランナーのそれぞれに環境変数を渡す。
+
+```sh
+xcodebuild -project Sugoroku.xcodeproj -scheme Sugoroku -testPlan Sugoroku \
+  -configuration Debug -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+  -parallel-testing-enabled NO test
+xcodebuild -project Sugoroku.xcodeproj -scheme Sugoroku -configuration Release \
+  -destination 'generic/platform=iOS Simulator' build
+SUGOROKU_TEST_BONJOUR=1 swift test --package-path Packages/RoomTransport --force-resolved-versions
+(
+  cd Packages/RoomTransport || exit 1
+  TEST_RUNNER_SUGOROKU_TEST_BONJOUR=1 xcodebuild -scheme RoomTransport -configuration Debug \
+    -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+    -onlyUsePackageVersionsFromResolvedFile -parallel-testing-enabled NO test
+)
+```
 
 ## 実行単位と証跡
 
